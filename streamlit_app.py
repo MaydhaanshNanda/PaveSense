@@ -1,4 +1,4 @@
-"""RoadML Streamlit Web Demo for Streamlit Community Cloud (Free CPU Tier).
+"""PaveSense Streamlit Web Demo for Streamlit Community Cloud (Free CPU Tier).
 
 Detects 4 road damage classes on Indian roads using YOLO26 nano:
   0: D00: Longitudinal
@@ -50,7 +50,7 @@ MAX_FRAME_SIDE = 640
 # ---------------------------------------------------------------------------
 @st.cache_resource
 def load_model() -> tuple[YOLO, bool, Path]:
-    """Load trained RoadML weights if present, otherwise fall back to yolo26n.pt."""
+    """Load trained PaveSense weights if present, otherwise fall back to yolo26n.pt."""
     using_fallback = not BEST_WEIGHTS.exists()
     model_path = FALLBACK_WEIGHTS if using_fallback else BEST_WEIGHTS
     model = YOLO(str(model_path))
@@ -255,7 +255,7 @@ def predict_video(
 # ---------------------------------------------------------------------------
 def main() -> None:
     st.set_page_config(
-        page_title="RoadML — Indian Road Damage Detector",
+        page_title="PaveSense — Indian Road Damage Detector",
         page_icon="🛣️",
         layout="wide",
     )
@@ -273,7 +273,7 @@ def main() -> None:
             step=0.05,
         )
         st.divider()
-        st.subheader("About RoadML")
+        st.subheader("About PaveSense")
         st.markdown(
             "Transfer learning from **Japan → India** on RDD2022 using "
             "**YOLO26 nano (`imgsz=640`)**."
@@ -297,7 +297,7 @@ def main() -> None:
         st.caption(f"Loaded weights: `{model_path}`")
 
     # Main header
-    st.title("RoadML — Indian Road Damage Detector")
+    st.title("PaveSense — Indian Road Damage Detector")
     st.markdown(
         "Detect road cracks and potholes on Indian road imagery using **YOLO26 nano**."
     )
@@ -305,7 +305,7 @@ def main() -> None:
     if using_fallback:
         st.error(
             "⚠️ Demo is running **fallback base weights (`yolo26n.pt`)**, not trained "
-            "RoadML weights. Copy your trained checkpoint to `models/roadml_best.pt` "
+            "PaveSense weights. Copy your trained checkpoint to `models/roadml_best.pt` "
             "before deploying so predictions reflect real road damage classes."
         )
 
