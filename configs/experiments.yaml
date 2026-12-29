@@ -7,6 +7,7 @@
 
 common:
   imgsz: 640
+  optimizer: SGD
   cos_lr: true
   patience: 0
   save_period: -1
