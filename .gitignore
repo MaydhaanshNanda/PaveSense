@@ -5,10 +5,15 @@ outputs/runs/
 *.tar
 *.tar.gz
 
-# Model weights (keep final demo weights only if explicitly force-added later)
+# Model weights (allow final demo weights for Hugging Face Spaces)
 *.pt
+!models/roadml_best.pt
 *.pth
 *.onnx
+
+# Keep small sample images for the Gradio demo
+!assets/samples/
+!assets/samples/**
 
 # Python environments and caches
 .venv/
