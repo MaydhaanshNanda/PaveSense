@@ -1,0 +1,10 @@
+path: .
+train: configs/splits/japan_train.txt
+val: configs/splits/japan_val.txt
+test: configs/splits/india_test.txt
+
+names:
+  0: D00
+  1: D10
+  2: D20
+  3: D40

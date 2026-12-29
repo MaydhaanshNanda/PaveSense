@@ -1,0 +1,27 @@
+# Datasets and large binary files (never commit raw data or zips)
+data/
+*.zip
+*.tar
+*.tar.gz
+
+# Model weights (keep final demo weights only if explicitly force-added later)
+*.pt
+*.pth
+*.onnx
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets / local config
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
