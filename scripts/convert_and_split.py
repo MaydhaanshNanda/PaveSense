@@ -30,9 +30,6 @@ from pathlib import Path
 import imagehash
 from PIL import Image, ImageDraw
 
-# ---------------------------------------------------------------------------
-# Project Configuration
-# ---------------------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 RAW_TRAIN_DIRS = {
@@ -75,11 +72,7 @@ SUBSET_SEEDS = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Helpers: File Linking & XML -> YOLO Conversion
-# ---------------------------------------------------------------------------
 def link_or_copy(src: Path, dst: Path) -> None:
-    """Link src -> dst using symlink, falling back to hardlink or copy."""
     if dst.exists() or dst.is_symlink():
         return
     try:
@@ -229,11 +222,8 @@ def convert_country(country: str, sample_limit: int | None = None) -> tuple[list
     return records, total_skipped
 
 
-# ---------------------------------------------------------------------------
-# Helpers: Near-Duplicate Grouping (dHash + Union-Find)
-# ---------------------------------------------------------------------------
+# Near-duplicate grouping via dHash + Union-Find so identical road frames stay in one split.
 class UnionFind:
-    """Simple Disjoint Set Union (Union-Find) for clustering near-duplicates."""
 
     def __init__(self, n: int):
         self.parent = list(range(n))
@@ -351,14 +341,8 @@ def stratified_group_split(
     return splits
 
 
-# ---------------------------------------------------------------------------
-# Helpers: Nested Subsets, Writing Manifests/YAMLs, Verification & Summary
-# ---------------------------------------------------------------------------
 def build_nested_subsets(train_pool: list[dict], sizes: list[int], seed: int) -> dict[int, list[dict]]:
-    """
-    Draw strictly nested subsets from `train_pool` (natural background rate).
-    Example: sizes=[100, 500, 1000] -> 100 ⊂ 500 ⊂ 1000 ⊂ train_pool.
-    """
+    # Strictly nested subsets: 100 ⊂ 500 ⊂ 1000 ⊂ train_pool.
     rng = random.Random(seed)
     shuffled = list(train_pool)
     rng.shuffle(shuffled)
@@ -497,9 +481,6 @@ def write_summary_md(stats_rows: list[dict], skipped_india: int, skipped_japan: 
     print(f"Saved split summary to {SUMMARY_PATH.relative_to(REPO_ROOT)}")
 
 
-# ---------------------------------------------------------------------------
-# Main Entrypoint
-# ---------------------------------------------------------------------------
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert Pascal VOC XMLs to YOLO and build leakage-free splits.")
     parser.add_argument("--sample", type=int, default=None, help="Test conversion on N images per country and stop.")

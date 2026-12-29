@@ -1,30 +1,25 @@
-# PaveSense — Cross-Country Transfer Learning for Indian Road Damage Detection
+# PaveSense
 
-**Live Demo:** [pavesense.streamlit.app](https://pavesense.streamlit.app)  
-**Research Question:** *How many labelled Indian road images does a Japan-pretrained object detector need to adapt to Indian road damage on RDD2022?*
+**Live Demo:** [pavesense.streamlit.app](https://pavesense.streamlit.app)
 
-PaveSense is a controlled computer vision transfer-learning study and deployed web application using **YOLO26 nano (`yolo26n.pt`)** on the **RDD2022** (Road Damage Dataset 2022) India and Japan subsets. It measures cross-domain adaptation across **10 controlled experiments**, enforces **zero-leakage near-duplicate-grouped splits**, evaluates strictly on a locked 1,542-image Indian test set, and serves the winning model live at ~57 ms/image on free CPU hosting.
+How many labelled Indian road images does a Japan-pretrained detector need to adapt to Indian roads on RDD2022?
 
----
+PaveSense tests Japan-to-India transfer learning with **YOLO26 nano (`yolo26n.pt`)** across **10 controlled experiments** on the **RDD2022** India and Japan subsets. Splits are near-duplicate-grouped to prevent leakage, evaluation runs strictly on a locked 1,542-image Indian test set, and the deployed model (`E5_india_full_s42`) runs at ~57 ms/image on free CPU hosting.
 
-## Key Findings
+## Key Results
 
-1. **Zero-shot domain shift is severe:** A detector trained only on 9,456 Japanese road images (`E1_japan`) scores just **0.1059** 3-class mAP@0.5 (**0.0795** 4-class mAP@0.5) on Indian roads — confirming substantial visual shift (dusty shoulders, harsher lighting, patched tarmac, and 58.2% background frames vs. 24.8% in Japan).
-2. **500 Indian images recover 61.6% of the full India-only baseline:** Fine-tuning the Japan checkpoint on just **500 labelled Indian images** (`E3_india_500`, <10% of the full 5,394-image Indian training set) jumps to **0.2822 ± 0.0122** 3-class mAP@0.5 across 3 seeds.
-3. **7.6× rare-class transfer boost on `D10` (Transverse Crack):** India has only **68** `D10` instances total (44 train / 6 val / 18 test), whereas Japan has **3,979**. Training on India from scratch (`E0_india_full`) collapses on `D10` (**0.0262** AP50), while Japan-to-India transfer (`E5_india_full_s42`) reaches **0.1997** AP50 — a **7.6× improvement**, driving the highest overall **4-class mAP@0.5 (0.3878 vs. 0.3503)** and **mAP@0.5:0.95 (0.1789 vs. 0.1530)**.
-4. **Honest trade-off on common classes:** With all 5,394 Indian training images available, training from scratch (`E0_india_full`) slightly edges out transfer learning (`E5_india_full_s42`) on 3-class mAP@0.5 (**0.4583** vs. **0.4505**), while `E5` still leads on stricter 3-class localization (**mAP@0.5:0.95: 0.2039 vs. 0.2017**) and `D20` AP50 (**0.6712 vs. 0.6484**).
-
----
+1. **Zero-shot domain shift is severe:** `E1_japan` (9,456 Japanese train images) scores **0.1059** 3-class mAP@0.5 (**0.0795** 4-class mAP@0.5) on Indian roads. Visual shift is large (dusty shoulders, harsher lighting, patched tarmac, and 58.2% background frames vs. 24.8% in Japan).
+2. **500 Indian images recover 61.6% of the full India-only baseline:** Fine-tuning `E1_japan` on **500** Indian images (`E3_india_500`, <10% of the 5,394-image Indian train set) reaches **0.2822 ± 0.0122** 3-class mAP@0.5 across 3 seeds.
+3. **7.6× rare-class gain on `D10` (Transverse Crack):** India has **68** `D10` instances total (44 train / 6 val / 18 test) vs. **3,979** in Japan. Training from scratch (`E0_india_full`) drops to **0.0262** AP50 on `D10`, while Japan-to-India transfer (`E5_india_full_s42`) hits **0.1997** AP50 — a **7.6×** jump and the best **4-class mAP@0.5 (0.3878 vs. 0.3503)** and **mAP@0.5:0.95 (0.1789 vs. 0.1530)**.
+4. **Trade-off on common classes:** On the full 5,394-image Indian train set, `E0_india_full` slightly edges out `E5_india_full_s42` on 3-class mAP@0.5 (**0.4583** vs. **0.4505**), while `E5` leads on 3-class **mAP@0.5:0.95 (0.2039 vs. 0.2017)** and `D20` AP50 (**0.6712 vs. 0.6484**).
 
 ## Transfer-Learning Curve
 
 ![PaveSense Transfer Learning Curve: Japan to India](outputs/figures/learning_curve.png)
 
----
-
 ## Locked India Test-Set Results (1,542 Images, 1,141 Boxes)
 
-Because `D10` has only **18** test instances in India, results are reported on both the **3-class primary metric** (`D00`, `D20`, `D40`) and the **4-class metric** (including `D10`). All fine-tuned models (`E2`–`E5`) were trained with `val=False` and evaluated strictly via `weights/last.pt` so there is zero validation-set peeking.
+Because `D10` has only **18** test instances in India, results include both the **3-class primary metric** (`D00`, `D20`, `D40`) and the **4-class metric** (with `D10`). Fine-tuned runs (`E2`–`E5`) used `val=False` and were evaluated via `weights/last.pt` to avoid validation-set peeking.
 
 | Experiment | Indian Train Images | 3-Class mAP@0.5 | 3-Class mAP@0.5:0.95 | 4-Class mAP@0.5 | 4-Class mAP@0.5:0.95 | `D00` AP50 | `D10` AP50 | `D20` AP50 | `D40` AP50 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -46,16 +41,14 @@ Because `D10` has only **18** test instances in India, results are reported on b
 | `E2_india_100` (mean ± std) | 0.1807 ± 0.0200 | 0.0676 ± 0.0118 | 0.1379 ± 0.0166 | 0.0515 ± 0.0094 |
 | `E3_india_500` (mean ± std) | 0.2822 ± 0.0122 | 0.1106 ± 0.0096 | 0.2354 ± 0.0067 | 0.0921 ± 0.0042 |
 
----
+## Dataset & Splits
 
-## Dataset Engineering & Leakage Prevention
+Data is fetched via the Figshare API + `remotezip` (`India.zip` 502 MB, `Japan.zip` 1,023 MB) rather than downloading the full multi-country archive.
 
-Data is downloaded selectively via the official Figshare API + `remotezip` (pulling only `India.zip` [502 MB] and `Japan.zip` [1,023 MB] instead of the full multi-country archive).
-
-- **Integrity Verified:** 7,706 India (`720×720`) + 10,506 Japan (mostly `600×600`) Pascal VOC XMLs, **0** corrupt files.
-- **Background Imbalance:** India is **58.18%** background (no target damage) vs. Japan **24.80%**.
-- **Near-Duplicate Leakage Prevention:** Perceptual hashing (**dHash**, Hamming distance ≤ 4) identified **190 near-duplicate clusters (660 images)** in the Indian training set. All clusters are kept strictly intact inside a single split so identical road frames never leak across train/val/test.
-- **Nested Subsets:** `india_100 ⊂ india_500 ⊂ india_1000 ⊂ india_train_full` (`s42`) and `india_100 ⊂ india_500` (`s101`, `s202`), committed in `configs/splits/`.
+- **Integrity:** 7,706 India (`720×720`) + 10,506 Japan (mostly `600×600`) Pascal VOC XMLs, **0** corrupt files.
+- **Background rate:** India **58.18%** vs. Japan **24.80%**.
+- **Leakage prevention:** **dHash** (Hamming distance ≤ 4) found **190 near-duplicate clusters (660 images)** in India; each cluster is kept inside a single split.
+- **Nested subsets:** `india_100 ⊂ india_500 ⊂ india_1000 ⊂ india_train_full` (`s42`) and `india_100 ⊂ india_500` (`s101`, `s202`) in `configs/splits/`.
 
 | Split | Images | Background % | `D00` | `D10` | `D20` | `D40` | Total Boxes |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -65,25 +58,19 @@ Data is downloaded selectively via the official Figshare API + `remotezip` (pull
 | `india_val` | 770 | 56.9% | 175 | 6 | 207 | 326 | 714 |
 | `india_test` (locked) | 1,542 | 62.1% | 228 | 18 | 356 | 539 | 1,141 |
 
----
+## Training Setup
 
-## Controlled Training Setup
-
-- **Architecture:** Ultralytics `YOLO26n` (2.39M params, 5.4 GFLOPs, `imgsz=640`, `ultralytics 8.4.264`).
-- **Optimizer & Schedule:** `SGD`, `cos_lr=True`, `patience=0`, `lr0=0.01` for from-scratch runs (`E0`, `E1`), `lr0=0.002` for fine-tuning (`E2`–`E5`).
-- **Compute:** All 10 experiments trained end-to-end on Kaggle GPU (`T4 x2`) via `notebooks/kaggle_train_roadml.ipynb`.
-
----
+- **Model:** Ultralytics `YOLO26n` (2.39M params, 5.4 GFLOPs, `imgsz=640`, `ultralytics 8.4.264`).
+- **Schedule:** `SGD`, `cos_lr=True`, `patience=0`, `lr0=0.01` from scratch (`E0`, `E1`), `lr0=0.002` fine-tuning (`E2`–`E5`).
+- **Compute:** Kaggle GPU (`T4 x2`) via `notebooks/kaggle_train_roadml.ipynb`.
 
 ## Failure Analysis (`E5_india_full_s42`)
 
-24 side-by-side ground-truth vs. prediction failure cases were exported (`outputs/failure_cases/failure_taxonomy.md`). Visual inspection surfaces three dominant error modes:
+24 side-by-side ground-truth vs. prediction plots are documented in `outputs/failure_cases/failure_taxonomy.md`. Three main error modes show up:
 
-1. **Low-contrast / off-tarmac false negatives:** Hairline longitudinal cracks (`D00`) on dusty asphalt (`India_000038`) and shallow potholes on unpaved sandy shoulders (`India_000105`) blend into background texture at `640px`.
-2. **Dataset annotation noise (unlabelled damage):** Several "false positives" on background-labelled Indian frames (`India_000226`, `India_000642`) actually detect genuine eroded shoulders, longitudinal seams, or heavily worn patched asphalt missing from the ground-truth XML.
-3. **Inter-class `D20`/`D40` & lane-marking confusion:** Heavily degraded Indian road patches blur the boundary between alligator cracking (`D20`) and pothole clusters (`D40`) (`India_000823`), while faded diagonal lane markings can trigger `D00` predictions (`India_000759`).
-
----
+1. **Low-contrast / off-tarmac false negatives:** Hairline `D00` cracks on dusty asphalt (`India_000038`) and shallow potholes on unpaved shoulders (`India_000105`) blend in at `640px`.
+2. **Unlabelled damage in ground truth:** Several "false positives" on background frames (`India_000226`, `India_000642`) hit real eroded shoulders, longitudinal seams, or worn patches missing from the XML.
+3. **`D20`/`D40` and lane-marking confusion:** Degraded patches blur alligator cracking (`D20`) and pothole clusters (`D40`) (`India_000823`); faded diagonal lane markings can trigger `D00` (`India_000759`).
 
 ## Reproducibility & Local Demo
 

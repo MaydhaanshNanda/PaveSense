@@ -1,10 +1,7 @@
-"""PaveSense Streamlit Web Demo for Streamlit Community Cloud (Free CPU Tier).
+"""PaveSense Streamlit app for Indian road damage detection (YOLO26n).
 
-Detects 4 road damage classes on Indian roads using YOLO26 nano:
-  0: D00: Longitudinal
-  1: D10: Transverse (rare in India — only 68 instances)
-  2: D20: Alligator
-  3: D40: Pothole
+Classes: 0=D00 (Longitudinal), 1=D10 (Transverse, rare: 68 instances),
+2=D20 (Alligator), 3=D40 (Pothole).
 """
 
 import tempfile
@@ -18,14 +15,10 @@ import streamlit as st
 from PIL import Image
 from ultralytics import YOLO
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
 BEST_WEIGHTS = Path("models/roadml_best.pt")
 FALLBACK_WEIGHTS = Path("yolo26n.pt")
 SAMPLES_DIR = Path("assets/samples")
 
-# Human-readable labels and BGR colors for OpenCV drawing
 CLASS_LABELS = {
     0: "D00: Longitudinal",
     1: "D10: Transverse",
@@ -33,40 +26,32 @@ CLASS_LABELS = {
     3: "D40: Pothole",
 }
 CLASS_COLORS_BGR = {
-    0: (255, 140, 0),    # blue-orange in RGB / distinct color for D00
-    1: (0, 200, 255),    # yellow-gold for D10
-    2: (255, 100, 0),    # blue for D20
-    3: (0, 60, 255),     # red-orange for D40 pothole
+    0: (255, 140, 0),
+    1: (0, 200, 255),
+    2: (255, 100, 0),
+    3: (0, 60, 255),
 }
 
-# CPU-safe video guardrails
+# CPU-safe video limits for Streamlit Community Cloud
 MAX_VIDEO_SECONDS = 8.0
 TARGET_VIDEO_FPS = 5.0
 MAX_FRAME_SIDE = 640
 
 
-# ---------------------------------------------------------------------------
-# Model loading (cached, with clear fallback flag)
-# ---------------------------------------------------------------------------
 @st.cache_resource
 def load_model() -> tuple[YOLO, bool, Path]:
-    """Load trained PaveSense weights if present, otherwise fall back to yolo26n.pt."""
     using_fallback = not BEST_WEIGHTS.exists()
     model_path = FALLBACK_WEIGHTS if using_fallback else BEST_WEIGHTS
     model = YOLO(str(model_path))
     return model, using_fallback, model_path
 
 
-# ---------------------------------------------------------------------------
-# Shared helpers
-# ---------------------------------------------------------------------------
 def _label_and_color(
     model: YOLO, using_fallback: bool, class_id: int
 ) -> tuple[str, tuple[int, int, int]]:
-    """Return display label and BGR color for a predicted class ID."""
     if not using_fallback and class_id in CLASS_LABELS:
         return CLASS_LABELS[class_id], CLASS_COLORS_BGR[class_id]
-    # When running fallback base COCO weights, show the model's own class name
+    # Fallback COCO weights use their own class names.
     name = model.names.get(class_id, f"Class {class_id}")
     return str(name), (0, 180, 255)
 
@@ -74,7 +59,6 @@ def _label_and_color(
 def _draw_boxes(
     frame_bgr: np.ndarray, boxes, model: YOLO, using_fallback: bool
 ) -> tuple[np.ndarray, dict[str, dict]]:
-    """Draw color-coded bounding boxes on a BGR frame and collect stats."""
     annotated = frame_bgr.copy()
     stats: dict[str, dict] = {}
 
@@ -113,7 +97,6 @@ def _draw_boxes(
 
 
 def _stats_to_df(stats: dict[str, dict], count_col: str = "Count") -> pd.DataFrame:
-    """Convert stats dict into a clean pandas DataFrame."""
     if not stats:
         return pd.DataFrame(
             [{"Class": "No detections", count_col: 0, "Max Confidence": "0.00"}]
@@ -130,7 +113,6 @@ def _stats_to_df(stats: dict[str, dict], count_col: str = "Count") -> pd.DataFra
 
 
 def _resize_max_side(frame_bgr: np.ndarray, max_side: int = MAX_FRAME_SIDE) -> np.ndarray:
-    """Resize a frame so its longest side is at most `max_side` pixels."""
     h, w = frame_bgr.shape[:2]
     longest = max(h, w)
     if longest <= max_side:
@@ -142,7 +124,7 @@ def _resize_max_side(frame_bgr: np.ndarray, max_side: int = MAX_FRAME_SIDE) -> n
 
 
 def _open_video_writer(out_path: str, fps: float, width: int, height: int):
-    """Try H.264 ('avc1') first for browser playback, then fall back to 'mp4v'."""
+    # Prefer avc1/H264 for inline browser playback; fall back to mp4v if unavailable.
     for codec in ("avc1", "H264", "mp4v"):
         fourcc = cv2.VideoWriter_fourcc(*codec)
         writer = cv2.VideoWriter(out_path, fourcc, fps, (width, height))
@@ -151,16 +133,12 @@ def _open_video_writer(out_path: str, fps: float, width: int, height: int):
     raise RuntimeError("Could not open an MP4 VideoWriter with avc1, H264, or mp4v.")
 
 
-# ---------------------------------------------------------------------------
-# Inference helpers (reusable for headless verification)
-# ---------------------------------------------------------------------------
 def predict_image(
     image: Image.Image,
     conf_threshold: float,
     model: YOLO | None = None,
     using_fallback: bool | None = None,
 ) -> tuple[Image.Image, pd.DataFrame, float]:
-    """Run YOLO inference on a single PIL road image."""
     if model is None or using_fallback is None:
         model, using_fallback, _ = load_model()
 
@@ -250,9 +228,6 @@ def predict_video(
     return out_path, _stats_to_df(total_stats, count_col="Total Count"), processed_count
 
 
-# ---------------------------------------------------------------------------
-# Streamlit UI
-# ---------------------------------------------------------------------------
 def main() -> None:
     st.set_page_config(
         page_title="PaveSense — Indian Road Damage Detector",
@@ -262,7 +237,6 @@ def main() -> None:
 
     model, using_fallback, model_path = load_model()
 
-    # Sidebar: controls + project info + RDD2022 credit + D10 caveat
     with st.sidebar:
         st.header("Settings")
         conf_threshold = st.slider(
@@ -311,9 +285,6 @@ def main() -> None:
 
     tab_img, tab_vid = st.tabs(["Image Detection", "Short Video Detection"])
 
-    # ------------------------------------------------------------------
-    # Tab 1: Image Detection
-    # ------------------------------------------------------------------
     with tab_img:
         uploaded_img = st.file_uploader(
             "Upload a road photo",
@@ -362,9 +333,6 @@ def main() -> None:
         else:
             st.info("Upload a road photo or click one of the sample images above.")
 
-    # ------------------------------------------------------------------
-    # Tab 2: Short Video Detection
-    # ------------------------------------------------------------------
     with tab_vid:
         st.markdown(
             "CPU-safe limits: processes up to the first **8 seconds**, "

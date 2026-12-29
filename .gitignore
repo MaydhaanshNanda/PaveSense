@@ -5,13 +5,14 @@ outputs/runs/
 *.tar
 *.tar.gz
 
-# Model weights (allow final demo weights for Hugging Face Spaces)
+# Model weights (keep deployed Streamlit weights)
 *.pt
+yolo26n.pt
 !models/roadml_best.pt
 *.pth
 *.onnx
 
-# Keep small sample images for the Gradio demo
+# Keep small sample images for the Streamlit demo
 !assets/samples/
 !assets/samples/**
 
