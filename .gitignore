@@ -1,5 +1,6 @@
 # Datasets and large binary files (never commit raw data or zips)
 data/
+outputs/runs/
 *.zip
 *.tar
 *.tar.gz
